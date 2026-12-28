@@ -1,5 +1,23 @@
-Protectors of the Universe is an open‑world space exploration game set in a massive, procedurally generated universe filled with endless planets, alien species, and evolving cosmic threats. Players become Protectors — guardians chosen to defend the universe from ancient forces awakening across the stars.
+# Protectors of the Universe
 
-The game features infinite planets with unique biomes and civilizations, a branching story that reacts to player choices, and a mix of exploration, combat, crafting, trading, and interstellar travel. The universe is designed to feel alive, dynamic, and shaped by the player’s actions.
+An open-source, open-world space exploration game. You play a Protector, a guardian chosen to defend a procedurally generated universe from ancient forces awakening across the stars.
 
-This repository contains early prototypes, world‑generation tools, design documents, and development notes. The project is fully open‑source to encourage learning, collaboration, and community‑driven expansion as the game grows.
+**Status:** early development. This repository holds prototypes, world-generation tools, design documents and development notes.
+
+## Vision
+- Endless planets with unique biomes, alien species and civilizations
+- A branching story that reacts to your choices
+- Exploration, combat, crafting, trading and interstellar travel
+- A living universe shaped by what players do
+
+## Roadmap
+- [ ] Generate a single planet with a few biomes
+- [ ] Fly between planets
+- [ ] Land and explore
+- [ ] Add one alien species and simple combat
+
+## Contributing
+Ideas, code, art and writing are welcome. Open an issue to say what you'd like to work on.
+
+## License
+MIT (see LICENSE)
