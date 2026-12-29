@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Protectors of the Universe 3D</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#070620;color:#fff;font:16px system-ui,sans-serif;touch-action:none}
+  #hud{position:fixed;top:10px;left:0;right:0;text-align:center;pointer-events:none}
+</style>
+</head>
+<body>
+<style>
+  #cockpit{position:fixed;inset:0;width:100%;height:100%;display:none;pointer-events:none}
+  #lock{position:fixed;width:54px;height:54px;margin:-29px;border:2px dashed #ff3b5c;border-radius:50%;display:none;pointer-events:none}
+  #view{position:fixed;right:10px;bottom:10px;padding:10px 14px;background:#1e1b4b;color:#fff;border:1px solid #6ee7f9;border-radius:8px}
+</style>
+<svg id="cockpit" viewBox="0 0 100 100" preserveAspectRatio="none">
+  <path d="M0 0H9L3 70L0 74ZM100 0H91L97 70L100 74ZM0 0H100V3Q50 9 0 3Z" fill="#232a45"/>
+  <path d="M0 74L22 79Q50 68 78 79L100 74V100H0Z" fill="#2f3860" stroke="#6ee7f9" stroke-width=".4"/>
+  <path d="M8 85h18v10H8zM74 85h18v10H74zM37 82h26v14H37z" fill="#07182b" stroke="#22c1e8" stroke-width=".3"/>
+  <path d="M10 92l3-3 3 2 4-4 4 2M76 88h14M76 91h9M45 89h10M50 84v10" fill="none" stroke="#6ee7f9" stroke-width=".4"/>
+  <path d="M46 50h3M51 50h3M50 45v3M50 52v3" stroke="#6ee7f9" stroke-width=".25"/>
+</svg>
+<div id="lock"></div>
+<style>
+  #wheel{position:fixed;left:50%;bottom:-2vh;width:min(62vw,55vh,440px);margin-left:calc(min(62vw,55vh,440px) / -2);display:none;overflow:visible;pointer-events:none}
+</style>
+<svg id="wheel" viewBox="0 0 300 200">
+  <path d="M135 200L140 125h20l5 75Z" fill="#111627"/>
+  <path d="M95 55Q55 60 65 130Q80 150 110 138L128 122H172L190 138Q220 150 235 130Q245 60 205 55"
+    fill="none" stroke="#111627" stroke-width="20" stroke-linecap="round"/>
+  <rect x="110" y="100" width="80" height="40" rx="12" fill="#232a45" stroke="#6ee7f9" stroke-width="2"/>
+  <circle cx="135" cy="120" r="6" fill="#ff5470"/><circle cx="165" cy="120" r="6" fill="#7cff8a"/>
+  <g>
+    <path d="M52 200L68 112Q82 98 96 112L104 200Z" fill="#3b4a8c"/>
+    <path d="M66 116h32v12H66z" fill="#ffd166"/>
+    <rect x="60" y="76" width="40" height="42" rx="16" fill="#8d99c9"/>
+    <path d="M66 82h24M64 92h26M65 102h25" stroke="#3b4a8c" stroke-width="7" stroke-linecap="round"/>
+    <path d="M94 108Q112 100 106 84" fill="none" stroke="#8d99c9" stroke-width="12" stroke-linecap="round"/></g>
+  <g transform="translate(300 0) scale(-1 1)">
+    <path d="M52 200L68 112Q82 98 96 112L104 200Z" fill="#3b4a8c"/>
+    <path d="M66 116h32v12H66z" fill="#ffd166"/>
+    <rect x="60" y="76" width="40" height="42" rx="16" fill="#8d99c9"/>
+    <path d="M66 82h24M64 92h26M65 102h25" stroke="#3b4a8c" stroke-width="7" stroke-linecap="round"/>
+    <path d="M94 108Q112 100 106 84" fill="none" stroke="#8d99c9" stroke-width="12" stroke-linecap="round"/></g>
+</svg>
+<style>
+  #sign{position:fixed;right:10px;bottom:62px;max-width:60vw;padding:8px 12px;background:#ffd166;color:#14123a;border-radius:8px;font-weight:bold;pointer-events:none}
+</style>
+<div id="sign">Go first-person! Press C or tap View &#8595;</div>
+<button id="view">View (C)</button>
+<div id="hud">Loading (needs internet)</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const T = THREE, hud = document.getElementById('hud');
+const scene = new T.Scene();
+const camera = new T.PerspectiveCamera(65, innerWidth / innerHeight, 0.1, 2000);
+const renderer = new T.WebGLRenderer({antialias: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.toneMapping = T.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.2;
+renderer.setSize(innerWidth, innerHeight);
+document.body.appendChild(renderer.domElement);
+scene.add(new T.AmbientLight(0x6060a0, 0.8));
+const sun = new T.DirectionalLight(0xffffff, 1);
+sun.position.set(-1, 1, 0.5); scene.add(sun);
+
+const mesh = (geo, color, parent = scene) => {
+  const m = new T.Mesh(geo, new T.MeshStandardMaterial({color, roughness: 0.6}));
+  parent.add(m); return m;
+};
+const rand = (a, b) => a + Math.random() * (b - a);
+
+// stars
+const pts = [];
+for (let i = 0; i < 1500; i++) pts.push(rand(-600, 600), rand(-300, 300), rand(-600, 600));
+const starGeo = new T.BufferGeometry();
+starGeo.setAttribute('position', new T.Float32BufferAttribute(pts, 3));
+const stars = new T.Points(starGeo, new T.PointsMaterial({color: 0xccd6ff, size: 1.3}));
+scene.add(stars);
+function canvas(w, h, draw) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  draw(c.getContext('2d')); return new T.CanvasTexture(c);
+}
+function blob(g, x, y, r, color) {
+  const f = g.createRadialGradient(x, y, 0, x, y, r);
+  f.addColorStop(0, color); f.addColorStop(1, 'transparent');
+  g.fillStyle = f; g.fillRect(x - r, y - r, r * 2, r * 2);
+}
+const sky = new T.Mesh(new T.SphereGeometry(900, 32, 24), new T.MeshBasicMaterial({side: T.BackSide, depthWrite: false,
+  map: canvas(1024, 512, g => {
+    g.fillStyle = '#05041a'; g.fillRect(0, 0, 1024, 512);
+    for (let i = 0; i < 45; i++) blob(g, rand(120, 900), rand(90, 420), rand(40, 110),
+      ['#6d28d933', '#2563eb2b', '#db277726', '#0d948826'][i % 4]);
+  })}));
+scene.add(sky);
+const dot = canvas(64, 64, g => blob(g, 32, 32, 32, '#ffffff'));
+function glow(color, size, parent = scene) {
+  const m = new T.Sprite(new T.SpriteMaterial({map: dot, color, transparent: true, blending: T.AdditiveBlending, depthWrite: false}));
+  m.scale.set(size, size, 1); parent.add(m); return m;
+}
+
+// ship, nose pointing along +z
+const ship = new T.Group(); scene.add(ship);
+// one smooth hull, spun from a side profile, with painted panels
+function panels(base, stripe) {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d'); g.fillStyle = base; g.fillRect(0, 0, 256, 256);
+  g.strokeStyle = '#00000035'; g.lineWidth = 2;
+  for (let i = 0; i < 256; i += 32) { g.strokeRect(i, 0, 32, 256); g.strokeRect(0, i, 256, 32); }
+  g.fillStyle = stripe; g.fillRect(0, 190, 256, 18);
+  return new T.CanvasTexture(c);
+}
+const part = (geo, color, x, y, z) => {
+  const m = mesh(geo, color, ship); m.position.set(x, y, z);
+  m.material.roughness = 0.35; m.material.metalness = 0.3; return m;
+};
+const skin = (m, tex) => { m.material.map = tex; m.material.color.setHex(0xffffff); };
+const profile = [[0.01,-2.3],[0.55,-2.25],[0.85,-1.6],[0.95,-0.6],[0.85,0.5],[0.62,1.5],[0.34,2.4],[0.01,3.2]]
+  .map(p => new T.Vector2(p[0], p[1]));
+skin(part(new T.LatheGeometry(profile, 40).rotateX(Math.PI / 2), 0, 0, 0, 0), panels('#dfe6ff', '#ff5470'));
+const wingSkin = panels('#5b7cfa', '#ffd166'); wingSkin.wrapS = wingSkin.wrapT = T.RepeatWrapping; wingSkin.repeat.set(0.4, 0.4);
+for (const side of [-1, 1]) {
+  const w = new T.Shape();
+  w.moveTo(side * 0.6, 0.8); w.quadraticCurveTo(side * 2, 0.1, side * 3.5, -1.3);
+  w.lineTo(side * 3.4, -2); w.quadraticCurveTo(side * 1.8, -1.4, side * 0.6, -1.7);
+  const wing = new T.ExtrudeGeometry(w, {depth: 0.08, bevelThickness: 0.08, bevelSize: 0.08, bevelSegments: 4});
+  skin(part(wing.rotateX(Math.PI / 2), 0, 0, 0, 0), wingSkin);
+  const pod = part(new T.SphereGeometry(0.42, 24, 16), 0x8d99c9, side * 0.9, -0.15, -1.5); pod.scale.z = 2.8;
+  part(new T.SphereGeometry(0.27, 16, 12), 0x6ee7f9, side * 0.9, -0.15, -2.6).material.emissive.setHex(0x22c1e8);
+  part(new T.CylinderGeometry(0.07, 0.11, 1.8, 12).rotateX(Math.PI / 2), 0x333a55, side * 3.4, -0.05, -1);
+}
+const fin = new T.Shape(); fin.moveTo(-0.4, 0); fin.lineTo(-1.9, 1.5); fin.lineTo(-2.3, 1.4); fin.lineTo(-2, 0);
+skin(part(new T.ExtrudeGeometry(fin, {depth: 0.06, bevelThickness: 0.05, bevelSize: 0.05}).rotateY(-Math.PI / 2), 0, 0.03, 0.4, 0), wingSkin);
+const cockpit = part(new T.SphereGeometry(0.55, 32, 20), 0x22c1e8, 0, 0.6, 0.5);
+cockpit.scale.set(1, 0.8, 2); cockpit.material.emissive.setHex(0x0a5a70);
+// jet fire: layered see-through cones behind each engine, tips trailing back
+const flame = new T.Group(); ship.add(flame);
+flame.position.z = -2.7;
+for (const x of [-0.9, 0.9])
+  for (const [r, len, color] of [[0.42, 3, 0xff3300], [0.3, 2.2, 0xff9900], [0.17, 1.4, 0xfff2b0]]) {
+    const geo = new T.ConeGeometry(r, len, 16, 1, true).rotateX(-Math.PI / 2).translate(x, -0.15, -len / 2);
+    flame.add(new T.Mesh(geo, new T.MeshBasicMaterial({color, transparent: true, opacity: 0.7,
+      blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide})));
+  }
+for (const x of [-0.9, 0.9]) glow(0xff7a18, 2.2, ship).position.set(x, -0.15, -2.8);
+
+const planet = new T.Group(); scene.add(planet);
+const ball = mesh(new T.SphereGeometry(8, 32, 32), 0xffffff, planet);
+const ring = mesh(new T.TorusGeometry(12.5, 0.7, 2, 80), 0xccccff, planet);
+const air = mesh(new T.SphereGeometry(9, 32, 32), 0xffffff, planet);
+Object.assign(air.material, {transparent: true, opacity: 0.18, depthWrite: false});
+const moon = mesh(new T.SphereGeometry(1.6, 16, 16), 0xbbbbcc, planet);
+// each world: sea, land, sky
+const worlds = [
+  ['#1d5fd1', '#3fbf6a', 0x88ccff], ['#c2410c', '#3b0a0a', 0xff7733],
+  ['#bfe9ff', '#ffffff', 0xddf6ff], ['#e0a458', '#9c5b2e', 0xffcc88],
+  ['#3b1c6e', '#c77dff', 0xbb88ff], ['#0f766e', '#a3e635', 0x99ffcc]
+];
+function paint([sea, land, sky]) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 256;
+  const g = c.getContext('2d'); g.fillStyle = sea; g.fillRect(0, 0, 512, 256); g.fillStyle = land;
+  for (let i = 0; i < 160; i++) {
+    g.beginPath(); g.ellipse(rand(20, 492), rand(20, 236), rand(4, 28), rand(3, 14), rand(0, 3), 0, 7); g.fill();
+  }
+  if (ball.material.map) ball.material.map.dispose();
+  ball.material.map = new T.CanvasTexture(c); ball.material.needsUpdate = true;
+  air.material.color.setHex(sky); halo.material.color.setHex(sky); ring.material.color.setHex(sky);
+  ring.visible = Math.random() < 0.6; ring.rotation.x = rand(1, 2);
+}
+// cloud layer and halo around the planet
+const clouds = mesh(new T.SphereGeometry(8.3, 32, 32), 0xffffff, planet);
+Object.assign(clouds.material, {transparent: true, depthWrite: false, map: canvas(512, 256, g => {
+  for (let i = 0; i < 90; i++) blob(g, rand(20, 492), rand(30, 226), rand(8, 28), '#ffffffaa');
+})});
+const halo = glow(0xffffff, 30, planet); halo.material.opacity = 0.35;
+// boundary
+const LIMIT = 220;
+let returning = false, pitch = 0, touchY = 0;
+
+// drifting asteroids, recycled around the ship
+const rocks = [];
+for (let i = 0; i < 40; i++) {
+  const r = mesh(new T.DodecahedronGeometry(rand(0.8, 2.5)), 0x776a80);
+  r.position.set(rand(-150, 150), rand(-60, 60), rand(-150, 150)); rocks.push(r);
+}
+let sparks = [], boss = null;
+function boom(pos, color) {
+  for (let i = 0; i < 16; i++) {
+    const p = mesh(new T.SphereGeometry(0.35, 6, 6), color);
+    p.material.emissive.setHex(color); p.position.copy(pos);
+    p.userData = {v: new T.Vector3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).multiplyScalar(0.6), life: 30};
+    sparks.push(p);
+  }
+}
+let bolts = [], level = 1;
+const NAMES = ['Star Serpent', 'Alien Mothership', 'Void Kraken'];
+function addBoss() {
+  const type = (level - 1) % 3, root = new T.Group(), arms = [], parts = [root];
+  const x = ship.position.x + Math.sin(heading) * 70, z = ship.position.z + Math.cos(heading) * 70;
+  const glowEye = (px, py, pz, r) => {
+    const e = mesh(new T.SphereGeometry(r, 16, 12), 0xffd166, root);
+    e.material.emissive.setHex(0xffaa00); e.position.set(px, py, pz);
+  };
+  if (type === 0) {
+    mesh(new T.SphereGeometry(3, 24, 16), 0x9d4edd, root);
+    glowEye(-1.2, 1.6, 2.2, 0.6); glowEye(1.2, 1.6, 2.2, 0.6);
+    for (let i = 1; i < 14; i++) {
+      const m = mesh(new T.SphereGeometry(3 - i * 0.16, 16, 12), 0x7b2cbf);
+      m.position.set(x, 0, z); parts.push(m);
+    }
+  } else if (type === 1) {
+    mesh(new T.SphereGeometry(6, 32, 16), 0x94a3b8, root).scale.y = 0.25;
+    mesh(new T.SphereGeometry(2.6, 24, 16), 0x4ade80, root).position.y = 1.2;
+    for (let i = 0; i < 10; i++) glowEye(Math.cos(i * 0.628) * 5.8, 0, Math.sin(i * 0.628) * 5.8, 0.4);
+  } else {
+    mesh(new T.SphereGeometry(4, 32, 24), 0x0f766e, root);
+    glowEye(0, 1.5, 3.6, 1.3);
+    for (let i = 0; i < 8; i++) {
+      const arm = new T.Group(); arm.rotation.y = i * Math.PI / 4; root.add(arm); arms.push(arm);
+      for (let j = 0; j < 6; j++) mesh(new T.SphereGeometry(1.2 - j * 0.16, 10, 8), 0x14b8a6, arm).position.set(0, -0.5, 4 + j * 1.4);
+    }
+  }
+  parts.forEach(m => scene.add(m)); root.position.set(x, ship.position.y, z);
+  parts.forEach(m => m.position.y = ship.position.y);
+  const hp = 25 + (level - 1) * 15;
+  boss = {parts, arms, type, hp, name: `Boss ${level}: ${NAMES[type]}`};
+}
+function fire(from, angle) {
+  const m = mesh(new T.SphereGeometry(0.8, 10, 10), 0xff2255);
+  m.material.emissive.setHex(0xff0044); m.position.copy(from);
+  const speed = 0.5 + level * 0.04;
+  m.userData = {v: new T.Vector3(Math.sin(angle) * speed, Math.max(-speed, Math.min(speed,
+    (ship.position.y - from.y) / Math.max(10, from.distanceTo(ship.position)) * speed)), Math.cos(angle) * speed), life: 180};
+  bolts.push(m);
+}
+function updateBoss() {
+  const root = boss.parts[0], head = root.position, to = ship.position.clone().sub(head);
+  const dist = to.length(), aim = Math.atan2(to.x, to.z);
+  const speed = [0.3, 0.18, 0.22][boss.type] + level * 0.015;
+  if (boss.type === 0 || dist > 25) head.addScaledVector(to.normalize(), speed);
+  root.rotation.y = boss.type === 1 ? root.rotation.y + 0.02 : aim;
+  boss.arms.forEach((arm, i) => arm.rotation.x = Math.sin(tick / 12 + i) * 0.3);
+  if (boss.type === 0) {
+    head.x += Math.sin(tick / 15) * 0.4;
+    for (let i = 1; i < boss.parts.length; i++) {
+      const p = boss.parts[i].position, q = boss.parts[i - 1].position;
+      if (p.distanceTo(q) > 2) p.lerp(q, 0.12);
+    }
+  }
+  const wait = Math.max(35, 90 - level * 7);
+  if (boss.type === 1 && tick % wait === 0) [-0.25, 0, 0.25].forEach(o => fire(head, aim + o));
+  if (boss.type === 2 && tick % (wait * 2) === 0) for (let i = 0; i < 12; i++) fire(head, i * Math.PI / 6 + tick);
+  if (level > 3 && boss.type === 0 && tick % wait === 0) fire(head, aim);
+  const size = [4, 6, 6][boss.type];
+  if (head.distanceTo(ship.position) < size && tick % 40 === 0) health--;
+  for (const s of shots) if (s.userData.life > 0 && s.position.distanceTo(head) < size) {
+    s.userData.life = 0; boss.hp--; boom(s.position, 0xc77dff);
+  }
+  if (boss.hp <= 0) {
+    boom(head, 0xffd166); boss.parts.forEach(m => scene.remove(m)); boss = null;
+    bolts.forEach(m => scene.remove(m)); bolts = [];
+    level++; health = 5; movePlanet();
+  }
+}
+let foes = [], shots = [], heading, health, saved, cooldown, tick, keys = {}, touch = null;
+
+function movePlanet() {
+  const p = new T.Vector3();
+  do p.set(rand(-1, 1), rand(-0.5, 0.5), rand(-1, 1)).multiplyScalar(LIMIT - 40);
+  while (p.length() > LIMIT - 40 || p.distanceTo(ship.position) < 70);
+  planet.position.copy(p); planet.visible = true;
+  paint(worlds[Math.floor(rand(0, worlds.length))]);
+}
+// target lock: nearest enemy or boss in front of the ship
+let lock = null, cockpitView = false;
+function findLock(dir) {
+  let best = null, range = 100;
+  for (const t of boss ? foes.concat(boss.parts[0]) : foes) {
+    const to = t.position.clone().sub(ship.position), d = to.length();
+    if (d < range && to.normalize().dot(dir) > 0.75) { best = t; range = d; }
+  }
+  return best;
+}
+// guide arrow, drawn over everything
+const arrow = new T.Group(); scene.add(arrow);
+const arrowMat = new T.MeshBasicMaterial({color: 0x7cff8a, depthTest: false, transparent: true});
+for (const [geo, z] of [[new T.ConeGeometry(0.4, 0.9, 12), 0.5], [new T.CylinderGeometry(0.14, 0.14, 0.9, 8), -0.4]]) {
+  const m = new T.Mesh(geo.rotateX(Math.PI / 2), arrowMat);
+  m.position.z = z; m.renderOrder = 10; arrow.add(m);
+}
+function toggleView() {
+  cockpitView = !cockpitView;
+  document.getElementById('sign').textContent = cockpitView
+    ? 'First-person on. Press C or tap View to go back ↓' : 'Go first-person! Press C or tap View ↓';
+  ship.visible = !cockpitView;
+  document.getElementById('cockpit').style.display = cockpitView ? 'block' : 'none';
+  document.getElementById('wheel').style.display = cockpitView ? 'block' : 'none';
+}
+document.getElementById('view').addEventListener('pointerdown', e => { e.stopPropagation(); toggleView(); });
+// smooth handling, flips, and the twist: a shadow copy of your ship
+let turnRate = 0, pitchRate = 0, pace = 0.5, flip = 0, flash = '', flashTime = 0, shadow = null, trail = [];
+const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+function say(text) { flash = text; flashTime = 180; }
+function shockwave() {
+  for (const f of foes) if (f.position.distanceTo(ship.position) < 45) { boom(f.position, 0x6ee7f9); f.userData.dead = true; scene.remove(f); }
+  foes = foes.filter(f => !f.userData.dead);
+  bolts.forEach(o => scene.remove(o)); bolts = [];
+  if (boss) boss.hp -= 5;
+  boom(ship.position, 0xffffff); say('FULL FLIP! Shockwave!');
+}
+function updateShadow() {
+  if (level < 2) return;                      // wakes after the first boss
+  trail.push({p: ship.position.clone(), q: ship.quaternion.clone()});
+  if (trail.length <= 150) return;            // 150 ticks behind you
+  const past = trail.shift();
+  if (!shadow) {
+    shadow = ship.clone(); shadow.visible = true;
+    shadow.traverse(o => { if (o.material) { o.material = o.material.clone(); o.material.color.setHex(0x8b0030); o.material.map = null; } });
+    scene.add(shadow); say('Twist: your shadow has woken. Do not cross your own path!');
+  }
+  shadow.position.copy(past.p); shadow.quaternion.copy(past.q);
+  if (shadow.position.distanceTo(ship.position) < 3.5 && tick % 30 === 0) { health--; boom(ship.position, 0x8b0030); }
+}
+function restart() {
+  if (shadow) scene.remove(shadow);
+  shadow = null; trail = []; turnRate = pitchRate = flip = flashTime = 0; pace = 0.5;
+  returning = false; pitch = 0;
+  if (boss) boss.parts.forEach(m => scene.remove(m));
+  bolts.forEach(o => scene.remove(o)); bolts = []; level = 1;
+  boss = null; sparks.forEach(o => scene.remove(o)); sparks = [];
+  foes.concat(shots).forEach(o => scene.remove(o));
+  foes = []; shots = [];
+  heading = 0; health = 5; saved = 0; cooldown = 0; tick = 0;
+  ship.position.set(0, 0, 0); movePlanet();
+}
+function addFoe() {
+  const roll = Math.random();
+  if (saved >= 1 && roll < 0.3) {          // fast red-eyed drone
+    const d = new T.Group(), a = rand(0, Math.PI * 2);
+    mesh(new T.ConeGeometry(0.8, 2.8, 4).rotateX(Math.PI / 2), 0xa855f7, d);
+    mesh(new T.BoxGeometry(3, 0.12, 0.6), 0x581c87, d).position.z = -0.6;
+    mesh(new T.SphereGeometry(0.3, 8, 8), 0xff0033, d).position.set(0, 0.4, 0.3);
+    d.position.set(ship.position.x + Math.cos(a) * 60, ship.position.y + rand(-15, 15), ship.position.z + Math.sin(a) * 60);
+    d.userData = {hp: 1, speed: 1.8}; scene.add(d); foes.push(d); return;
+  }
+  const f = new T.Group(), a = rand(0, Math.PI * 2);
+  const shape = [[0.01,-0.7],[1.6,-0.45],[2.7,0],[1.6,0.4],[0.01,0.5]].map(p => new T.Vector2(p[0], p[1]));
+  mesh(new T.LatheGeometry(shape, 32), 0xff5470, f).material.metalness = 0.4;
+  for (let i = 0; i < 8; i++) {
+    const l = mesh(new T.SphereGeometry(0.22, 8, 8), 0xffd166, f);
+    l.material.emissive.setHex(0xffaa00);
+    l.position.set(Math.cos(i * Math.PI / 4) * 2.55, 0, Math.sin(i * Math.PI / 4) * 2.55);
+  }
+  // the alien pilot, facing +z
+  mesh(new T.SphereGeometry(0.45, 16, 12), 0x4ade80, f).position.y = 0.7;
+  const head = mesh(new T.SphereGeometry(0.65, 24, 18), 0x86efac, f);
+  head.position.y = 1.45; head.scale.y = 1.15;
+  for (const x of [-0.26, 0.26]) {
+    const eye = mesh(new T.SphereGeometry(0.2, 12, 10), 0x050510, f);
+    eye.position.set(x, 1.55, 0.57); eye.scale.y = 1.4;
+    mesh(new T.SphereGeometry(0.06, 6, 6), 0xffffff, f).position.set(x + 0.06, 1.66, 0.76);
+    mesh(new T.CylinderGeometry(0.04, 0.04, 0.6, 6), 0x86efac, f).position.set(x, 2.35, 0);
+    mesh(new T.SphereGeometry(0.11, 8, 8), 0xffd166, f).position.set(x, 2.68, 0);
+  }
+  const dome = mesh(new T.SphereGeometry(1.55, 32, 20, 0, Math.PI * 2, 0, Math.PI / 2), 0xaee9ff, f);
+  dome.position.y = 0.35; dome.scale.y = 1.7;
+  Object.assign(dome.material, {transparent: true, opacity: 0.22, depthWrite: false, roughness: 0.05});
+  f.position.set(ship.position.x + Math.cos(a) * 60, ship.position.y + rand(-15, 15), ship.position.z + Math.sin(a) * 60);
+  const tank = saved >= 2 && roll > 0.8;    // big saucer, takes 3 hits
+  f.scale.setScalar(tank ? 1.5 : 1);
+  f.userData = {hp: tank ? 3 : 1, speed: tank ? 0.65 : 1};
+  scene.add(f); foes.push(f);
+}
+function update() {
+  if (health <= 0) return;
+  tick++; cooldown--;
+  for (const p of sparks) { p.position.add(p.userData.v); if (--p.userData.life <= 0) scene.remove(p); }
+  sparks = sparks.filter(p => p.userData.life > 0);
+  for (const r of rocks) {
+    r.rotation.x += 0.01; r.rotation.y += 0.006;
+    if (r.position.distanceTo(ship.position) > 180) {
+      r.position.x = ship.position.x + Math.sin(heading) * 120 + rand(-80, 80);
+      r.position.z = ship.position.z + Math.cos(heading) * 120 + rand(-80, 80);
+      r.position.y = ship.position.y + rand(-60, 60);
+    }
+  }
+  let turn = (keys.arrowleft || keys.a ? 1 : 0) - (keys.arrowright || keys.d ? 1 : 0);
+  if (touch !== null) turn = touch < innerWidth / 2 ? 1 : -1;
+  let climb = (keys.arrowup || keys.w ? 1 : 0) - (keys.arrowdown || keys.s ? 1 : 0);
+  if (touch !== null) {
+    if (touchY < innerHeight / 3) climb = 1;
+    if (touchY > innerHeight * 2 / 3) climb = -1;
+    if (Math.abs(touch - innerWidth / 2) < innerWidth * 0.15) turn = 0;
+  }
+  let target = null;
+  if (ship.position.length() > LIMIT - 8) returning = true;
+  if (returning) {
+    const p = ship.position;
+    const home = Math.atan2(-p.x, -p.z);
+    const diff = Math.atan2(Math.sin(home - heading), Math.cos(home - heading));
+    turn = Math.max(-1.8, Math.min(1.8, diff * 3));
+    target = Math.atan2(-p.y, Math.hypot(p.x, p.z));
+    if (p.length() < LIMIT - 30) returning = false;
+  }
+  if (!returning && Math.cos(pitch) < 0) turn = -turn;   // keep left as left when upside down
+  turnRate += (turn * 0.035 - turnRate) * 0.12;
+  heading += turnRate;
+  pitchRate += ((target === null ? climb * 0.035 : 0) - pitchRate) * 0.12;
+  pitch += pitchRate;
+  if (target !== null) pitch += wrap(target - pitch) * 0.06;   // boundary turnaround
+  if (keys.z) pitch += wrap(-pitch) * 0.08;                    // level out
+  pitch = wrap(pitch);
+  if (climb * flip < 0) flip = 0;
+  if (climb) flip += pitchRate;
+  if (Math.abs(flip) >= Math.PI * 2) { flip = 0; shockwave(); }
+  pace += ((keys.shift ? 0.9 : keys.x ? 0.2 : 0.5) - pace) * 0.05;
+  const boost = pace;
+  const dir = new T.Vector3(Math.sin(heading) * Math.cos(pitch), Math.sin(pitch), Math.cos(heading) * Math.cos(pitch));
+  ship.position.addScaledVector(dir, boost);
+  ship.rotation.order = 'YXZ';
+  ship.rotation.y = heading; ship.rotation.x = -pitch;
+  ship.rotation.z += ((returning ? -turn : -turnRate * 14) - ship.rotation.z) * 0.1;  // bank into turns
+  if (tick % 2 === 0) {                                      // engine trail
+    const t = glow(0xff5a00, 1.2);
+    t.position.copy(ship.position).addScaledVector(dir, -3);
+    t.userData = {v: new T.Vector3(), life: 18}; sparks.push(t);
+  }
+  flame.scale.set(rand(0.85, 1.1), rand(0.85, 1.1), boost + rand(0.5, 0.9));  // flicker, longer on boost
+
+  lock = findLock(dir);
+  if ((keys[' '] || touch !== null) && cooldown <= 0) {
+    const s = mesh(new T.SphereGeometry(0.4, 8, 8), 0xffd166);
+    s.material.emissive.setHex(0xffaa00);
+    s.position.copy(ship.position);
+    s.userData = {v: dir.clone().multiplyScalar(2.2), life: 60, target: lock};
+    shots.push(s); cooldown = 10;
+  }
+  if (tick % Math.max(45, 120 - saved * 8) === 0) addFoe();
+
+  for (const f of foes) {
+    const to = ship.position.clone().sub(f.position).normalize();
+    f.position.addScaledVector(to, (0.22 + saved * 0.01) * f.userData.speed);
+    f.lookAt(ship.position.x, f.position.y, ship.position.z);
+    if (f.position.distanceTo(ship.position) < 2.5) { f.userData.dead = true; health--; boom(f.position, 0xff5470); }
+  }
+  for (const s of shots) {
+    const t = s.userData.target;
+    if (t && t.parent)                       // home in on the locked target
+      s.userData.v.lerp(t.position.clone().sub(s.position).normalize().multiplyScalar(2.2), 0.25);
+    s.position.add(s.userData.v); s.userData.life--;
+    for (const f of foes) if (!f.userData.dead && s.position.distanceTo(f.position) < 4) {
+      s.userData.life = 0; boom(f.position, 0xffb347);
+      if (--f.userData.hp <= 0) f.userData.dead = true;
+    }
+  }
+  foes = foes.filter(f => !f.userData.dead || !scene.remove(f));
+  foes = foes.filter(f => f.parent);
+  shots = shots.filter(s => s.userData.life > 0 || (scene.remove(s), false));
+  for (const m of bolts) {
+    m.position.add(m.userData.v); m.userData.life--;
+    if (m.position.distanceTo(ship.position) < 2.2) { m.userData.life = 0; health--; boom(ship.position, 0xff5470); }
+    if (m.userData.life <= 0) scene.remove(m);
+  }
+  bolts = bolts.filter(m => m.userData.life > 0);
+  updateShadow(); flashTime--;
+  if (boss) updateBoss();
+  else if (ship.position.distanceTo(planet.position) < 12) {
+    saved++; health = Math.min(5, health + 1); boom(ship.position, 0x9dffb0); movePlanet();
+    if (saved % 3 === 0) { addBoss(); planet.visible = false; }
+  }
+}
+function show() {
+  const dx = planet.position.x - ship.position.x, dz = planet.position.z - ship.position.z;
+  let a = Math.atan2(dx, dz) - heading;
+  a = Math.atan2(Math.sin(a), Math.cos(a));
+  const dy = planet.position.y - ship.position.y;
+  const where = (Math.abs(a) < 0.3 ? 'ahead' : a > 0 ? 'to your left' : 'to your right') + (dy > 8 ? ', above' : dy < -8 ? ', below' : '');
+  hud.textContent = health > 0 && boss
+    ? `${returning ? 'Edge of the sector, turning back! ' : ''}It was a trap! ${boss.name}, ${boss.hp} hits left | Health: ${health}`
+    : health > 0
+    ? `${returning ? 'Edge of the sector, turning back! ' : ''}Planets: ${saved} | Health: ${health} | Next planet ${where} (${Math.round(Math.hypot(dx, dy, dz))}). Arrows/WASD: steer. Shift: boost. X: slow. Z: level out. Space: shoot.`
+    : `Game over. Planets protected: ${saved}. Press R or tap.`;
+}
+
+addEventListener('keydown', e => {
+  const k = e.key.toLowerCase();
+  if (k === ' ' || k.startsWith('arrow')) e.preventDefault();
+  keys[k] = true;
+  if (k === 'r') restart();
+  if (k === 'c' && !e.repeat) toggleView();
+});
+addEventListener('keyup', e => keys[e.key.toLowerCase()] = false);
+addEventListener('blur', () => { keys = {}; touch = null; });
+addEventListener('pointerdown', e => { if (health <= 0) return restart(); touch = e.clientX; touchY = e.clientY; });
+addEventListener('pointerup', () => touch = null);
+addEventListener('pointercancel', () => touch = null);
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+restart();
+let last = 0, lag = 0;
+requestAnimationFrame(function loop(now) {
+  lag += Math.min(100, now - (last || now)); last = now;
+  while (lag >= 16) { update(); lag -= 16; }
+  const p = ship.position;
+  const look = new T.Vector3(Math.sin(heading) * Math.cos(pitch), Math.sin(pitch), Math.cos(heading) * Math.cos(pitch));
+  // the camera rolls over with you, so loops stay smooth
+  const up = new T.Vector3(-Math.sin(heading) * Math.sin(pitch), Math.cos(pitch), -Math.cos(heading) * Math.sin(pitch));
+  camera.up.copy(up);
+  camera.position.copy(p).addScaledVector(look, cockpitView ? 0 : -14).addScaledVector(up, cockpitView ? 0.8 : 6);
+  camera.lookAt(p.clone().addScaledVector(look, cockpitView ? 30 : 8).addScaledVector(up, cockpitView ? 0.8 : 0));
+  // the wheel turns with the ship and pulls back when climbing
+  document.getElementById('wheel').style.transform = `translateY(${Math.sin(pitch) * 30}px) rotate(${ship.rotation.z * 70}deg)`;
+  sky.position.copy(p); stars.position.copy(p);
+  camera.updateMatrixWorld();
+  arrow.position.set(0, 3, -10).applyMatrix4(camera.matrixWorld);   // top middle of the screen
+  arrow.lookAt(boss ? boss.parts[0].position : planet.position);
+  arrowMat.color.setHex(boss ? 0xff3b5c : 0x7cff8a);
+  const mark = document.getElementById('lock');
+  const at = lock && lock.parent ? lock.position.clone().project(camera) : null;
+  mark.style.display = at && at.z < 1 ? 'block' : 'none';
+  if (at) { mark.style.left = (at.x + 1) / 2 * innerWidth + 'px'; mark.style.top = (1 - at.y) / 2 * innerHeight + 'px'; }
+  clouds.rotation.y += 0.004;
+  ball.rotation.y += 0.003;
+  moon.position.set(Math.cos(now / 2000) * 16, 3, Math.sin(now / 2000) * 16);
+  show(); if (flashTime > 0 && health > 0) hud.textContent = flash;
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+});
+</script>
+</body>
+</html>
